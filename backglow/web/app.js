@@ -44,7 +44,24 @@ function setSwatch(which, value) {
   $(which + "Sw").style.setProperty("--c", value);
 }
 
+let hsTimer = null;
+
+function hsSwatch(value) {
+  $("hsColor").value = value;
+  $("hsHex").textContent = value;
+  $("hsSw").style.setProperty("--c", value);
+}
+
+function hsSend(value, now) {
+  hsSwatch(value);
+  clearTimeout(hsTimer);
+  hsTimer = setTimeout(() => api.headsetColour(value), now ? 0 : 150);
+}
+
 function render() {
+  const h = st && st.headset;
+  $("hsSub").textContent = h ? (h.model || h.error) : "—";
+  if (h && h.colour) hsSwatch(h.colour);
   const m = st && st.monitor;
   $("conn").textContent = m ? "Connected" : "Offline";
   $("conn").className = "conn " + (m ? "ok" : "bad");
@@ -141,6 +158,17 @@ function init() {
     await api.screenSync(on);
     if (!on) load();
   }));
+  const hp = $("hsPresets");
+  presets.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "sw";
+    b.style.setProperty("--c", c);
+    b.title = c;
+    b.addEventListener("click", () => hsSend(c, true));
+    hp.appendChild(b);
+  });
+  $("hsColor").addEventListener("input", (e) => hsSend(e.target.value));
+  $("hsOff").addEventListener("click", () => hsSend("#000000", true));
   $("reloadBtn").addEventListener("click", load);
   $("powerBtn").addEventListener("click", () => st && st.monitor && setField("strength", st.monitor.strength ? 0 : lastOn));
   $("copyRule").addEventListener("click", async () => {

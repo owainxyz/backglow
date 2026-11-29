@@ -15,6 +15,7 @@
     </div>
     <nav class="nav">
       <button class="nav-item active" data-page="fx"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2Z"/></svg><span>Light FX</span></button>
+      <button class="nav-item" data-page="headset"><svg class="i" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="1"/><rect x="17" y="14" width="5" height="7" rx="1"/></svg><span>Headset</span></button>
       <button class="nav-item" data-page="device"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Monitor</span></button>
     </nav>
     <div class="footer">
@@ -62,6 +63,25 @@
       <div class="card">
         <div class="card-head"><h2>Effect</h2></div>
         <div class="modes" id="modes"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-headset">
+      <header class="page-header">
+        <div><h1>Headset</h1><p class="sub" id="hsSub">—</p></div>
+        <div class="actions">
+          <button class="btn primary" id="hsOff"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><span>Turn off</span></button>
+        </div>
+      </header>
+      <div class="card">
+        <div class="card-head"><h2>Colour</h2></div>
+        <div class="custom">
+          <div class="picker-row">
+            <label class="sw big" id="hsSw"><input type="color" id="hsColor" value="#000000"><span></span></label>
+            <div class="picker-text"><span class="label">Lights</span><span class="mono" id="hsHex">#000000</span></div>
+          </div>
+          <div class="swatches" id="hsPresets"></div>
+        </div>
       </div>
     </section>
 

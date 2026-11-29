@@ -1,6 +1,6 @@
 import base64, hashlib, json, os, re, sys, threading
 
-from . import __version__, monitor, screen
+from . import __version__, headset, monitor, screen
 
 webDir = os.path.join(os.path.dirname(__file__), "web")
 hexColour = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -8,7 +8,7 @@ fields = ("strength", "mode", "pattern")
 
 
 def errorText(e):
-    return {"no access": "No access", "no monitor": "No monitor", "no reply": "No reply", "bad value": "Bad value", "bad key": "Bad value", "busy": "Busy"}.get(str(e), "Failed")
+    return {"no access": "No access", "no monitor": "No monitor", "no headset": "No headset", "no reply": "No reply", "bad value": "Bad value", "bad key": "Bad value", "busy": "Busy"}.get(str(e), "Failed")
 
 
 class Api:
@@ -35,9 +35,19 @@ class Api:
 
     def state(self):
         try:
-            return {"version": __version__, "monitor": monitor.read()}
+            hs = {"model": headset.find()[1], "colour": headset.last["colour"] or "#000000"}
+        except headset.HeadsetError as e:
+            hs = {"error": errorText(e)}
+        try:
+            return {"version": __version__, "monitor": monitor.read(), "headset": hs}
         except monitor.MonitorError as e:
-            return {"version": __version__, "monitor": None, "error": errorText(e)}
+            return {"version": __version__, "monitor": None, "error": errorText(e), "headset": hs}
+
+    def headsetColour(self, value):
+        if not isinstance(value, str) or not hexColour.match(value):
+            return {"error": "Bad value"}
+        self._queue("headset", lambda: headset.setColour(value))
+        return {"ok": True}
 
     def set(self, key, value):
         if key not in fields or not isinstance(value, int) or isinstance(value, bool):
@@ -66,12 +76,13 @@ class Api:
                 job = self._pending.pop(key)
             try:
                 job()
-            except monitor.MonitorError as e:
+            except (monitor.MonitorError, headset.HeadsetError) as e:
                 if self._window:
                     self._window.evaluate_js(f"window.onWriteError && window.onWriteError({json.dumps(errorText(e))})")
 
 
 def syncLoop(stop, onError=None):
+    mon = hs = True
     try:
         state = monitor.read()
         monitor.write("pattern", state["patterns"].index("Custom"))
@@ -80,13 +91,33 @@ def syncLoop(stop, onError=None):
         if not state["strength"]:
             monitor.write("strength", len(state["strengths"]) - 1)
         monitor.last.clear()
-        while not stop.is_set():
-            monitor.setColour(screen.hexOf(screen.grab()), "bg", onlyChanged=True)
-            stop.wait(0.05)
-    except monitor.MonitorError as e:
-        onError and onError(errorText(e))
-    except Exception:
-        onError and onError("No screen")
+    except monitor.MonitorError:
+        mon = False
+    try:
+        headset.find()
+        headset.last["colour"] = None
+    except headset.HeadsetError:
+        hs = False
+    while mon or hs:
+        if stop.is_set():
+            return
+        try:
+            c = screen.hexOf(screen.grab())
+        except Exception:
+            onError and onError("No screen")
+            return
+        if mon:
+            try:
+                monitor.setColour(c, "bg", onlyChanged=True)
+            except monitor.MonitorError:
+                mon = False
+        if hs:
+            try:
+                headset.setColour(c, onlyChanged=True)
+            except headset.HeadsetError:
+                hs = False
+        stop.wait(0.05)
+    onError and onError("No device")
 
 
 def page():
@@ -132,6 +163,24 @@ def pick(options, text):
 
 
 def cli(args):
+    if args[0] == "--headset":
+        if len(args) < 2:
+            sys.exit(usage)
+        value = "#000000" if args[1] == "off" else args[1] if args[1].startswith("#") else "#" + args[1]
+        if not hexColour.match(value):
+            sys.exit("colour is #rrggbb")
+        try:
+            headset.setColour(value)
+        except headset.HeadsetError as e:
+            sys.exit(str(e))
+        return
+    if args[0] == "--screen":
+        stop = threading.Event()
+        try:
+            syncLoop(stop, sys.exit)
+        except KeyboardInterrupt:
+            pass
+        return
     try:
         state = monitor.read()
         if args[0] == "--screen":
@@ -165,7 +214,7 @@ def cli(args):
         sys.exit(str(e))
 
 
-usage = "usage: backglow\n       backglow --status\n       backglow --mode <name|n>\n       backglow --strength off|low|medium|strong\n       backglow --pattern red|green|blue|rainbow|custom\n       backglow --colour <#rrggbb>\n       backglow --colour2 <#rrggbb>\n       backglow --screen"
+usage = "usage: backglow\n       backglow --status\n       backglow --mode <name|n>\n       backglow --strength off|low|medium|strong\n       backglow --pattern red|green|blue|rainbow|custom\n       backglow --colour <#rrggbb>\n       backglow --colour2 <#rrggbb>\n       backglow --headset <#rrggbb|off>\n       backglow --screen"
 
 
 def main():
