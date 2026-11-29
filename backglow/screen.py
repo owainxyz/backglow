@@ -1,7 +1,5 @@
 import shutil, subprocess
 
-lin = [(v / 255 / 12.92 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for v in range(256)]
-
 
 def grab(output=None):
     grim = shutil.which("grim")
@@ -27,7 +25,7 @@ def grab(output=None):
     n = len(px) // 3
     if not n:
         raise RuntimeError("bad frame")
-    return tuple(round(sum(lin[v] for v in px[c::3]) / n * 255) for c in range(3))
+    return tuple(round(sum(px[c::3]) / n) for c in range(3))
 
 
 def hexOf(rgb):
