@@ -92,6 +92,12 @@ function setField(key, value) {
   api.set(key, value);
 }
 
+function setSync(on) {
+  document.querySelectorAll("#sync button").forEach((b) => b.classList.toggle("on", (b.dataset.on === "1") === on));
+}
+
+window.onSyncStop = (text) => { setSync(false); toast(text, "bad"); load(); };
+
 window.onWriteError = (text) => { toast(text, "bad"); load(); };
 
 function sendColour(which, value) {
@@ -129,6 +135,12 @@ function init() {
   ["bg", "fg"].forEach((w) => {
     $(w + "Color").addEventListener("input", (e) => settleColour(w, e.target.value));
   });
+  document.querySelectorAll("#sync button").forEach((b) => b.addEventListener("click", async () => {
+    const on = b.dataset.on === "1";
+    setSync(on);
+    await api.screenSync(on);
+    if (!on) load();
+  }));
   $("reloadBtn").addEventListener("click", load);
   $("powerBtn").addEventListener("click", () => st && st.monitor && setField("strength", st.monitor.strength ? 0 : lastOn));
   $("copyRule").addEventListener("click", async () => {

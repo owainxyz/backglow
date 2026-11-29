@@ -1,6 +1,6 @@
 import base64, hashlib, json, os, re, sys, threading
 
-from . import __version__, monitor
+from . import __version__, monitor, screen
 
 webDir = os.path.join(os.path.dirname(__file__), "web")
 hexColour = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -16,7 +16,22 @@ class Api:
         self._window = None
         self._pending = {}
         self._cond = threading.Condition()
+        self._sync = None
         threading.Thread(target=self._writer, daemon=True).start()
+
+    def screenSync(self, on):
+        if self._sync:
+            self._sync.set()
+            self._sync = None
+        if on:
+            self._sync = threading.Event()
+            threading.Thread(target=syncLoop, args=(self._sync, self._syncError), daemon=True).start()
+        return {"ok": True}
+
+    def _syncError(self, text):
+        self._sync = None
+        if self._window:
+            self._window.evaluate_js(f"window.onSyncStop && window.onSyncStop({json.dumps(text)})")
 
     def state(self):
         try:
@@ -54,6 +69,24 @@ class Api:
             except monitor.MonitorError as e:
                 if self._window:
                     self._window.evaluate_js(f"window.onWriteError && window.onWriteError({json.dumps(errorText(e))})")
+
+
+def syncLoop(stop, onError=None):
+    try:
+        state = monitor.read()
+        monitor.write("pattern", state["patterns"].index("Custom"))
+        if "Static" in state["modes"]:
+            monitor.write("mode", state["modes"].index("Static"))
+        if not state["strength"]:
+            monitor.write("strength", len(state["strengths"]) - 1)
+        monitor.last.clear()
+        while not stop.is_set():
+            monitor.setColour(screen.hexOf(screen.grab()), "bg", onlyChanged=True)
+            stop.wait(0.05)
+    except monitor.MonitorError as e:
+        onError and onError(errorText(e))
+    except Exception:
+        onError and onError("No screen")
 
 
 def page():
@@ -101,6 +134,13 @@ def pick(options, text):
 def cli(args):
     try:
         state = monitor.read()
+        if args[0] == "--screen":
+            stop = threading.Event()
+            try:
+                syncLoop(stop, sys.exit)
+            except KeyboardInterrupt:
+                pass
+            return
         if args[0] == "--status":
             print(f"{state['model']}  {state['strengths'][state['strength']].lower()}  {state['modes'][state['mode']].lower()}  {state['patterns'][state['pattern']].lower()}  {state['bg']}")
             return
@@ -125,7 +165,7 @@ def cli(args):
         sys.exit(str(e))
 
 
-usage = "usage: backglow\n       backglow --status\n       backglow --mode <name|n>\n       backglow --strength off|low|medium|strong\n       backglow --pattern red|green|blue|rainbow|custom\n       backglow --colour <#rrggbb>\n       backglow --colour2 <#rrggbb>"
+usage = "usage: backglow\n       backglow --status\n       backglow --mode <name|n>\n       backglow --strength off|low|medium|strong\n       backglow --pattern red|green|blue|rainbow|custom\n       backglow --colour <#rrggbb>\n       backglow --colour2 <#rrggbb>\n       backglow --screen"
 
 
 def main():

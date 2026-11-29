@@ -98,6 +98,7 @@ h2 { font-size: 13px; font-weight: 600; margin: 0; color: var(--text-secondary);
   padding: 16px;
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.seg + .card-head { margin-top: 18px; }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cards-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
 

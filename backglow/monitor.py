@@ -221,7 +221,7 @@ def write(key, value):
     setCode(bus, codes[key], value)
 
 
-whiteBalance = (1.0, 0.68, 0.65)
+whiteBalance = (0.82, 0.55, 0.56)
 
 
 def toPercent(hexColour):
@@ -232,7 +232,12 @@ def fromPercent(r, g, b):
     return "#" + "".join(f"{min(255, round(v * 255 / 100 / w)):02x}" for v, w in zip((r, g, b), whiteBalance))
 
 
-def setColour(hexColour, which="bg"):
-    r, g, b = toPercent(hexColour)
-    for ch, v in zip("RGB", (r, g, b)):
+last = {}
+
+
+def setColour(hexColour, which="bg", onlyChanged=False):
+    for ch, v in zip("RGB", toPercent(hexColour)):
+        if onlyChanged and last.get(which + ch) == v:
+            continue
         write(which + ch, v)
+        last[which + ch] = v
