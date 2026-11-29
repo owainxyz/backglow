@@ -28,5 +28,12 @@ def grab(output=None):
     return tuple(round(sum(px[c::3]) / n) for c in range(3))
 
 
+def boost(rgb):
+    m = max(rgb)
+    if m < 6:
+        return (0, 0, 0)
+    return tuple(round(v * 255 / m) for v in rgb)
+
+
 def hexOf(rgb):
     return "#" + "".join(f"{v:02x}" for v in rgb)

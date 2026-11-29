@@ -102,7 +102,7 @@ def syncLoop(stop, onError=None):
         if stop.is_set():
             return
         try:
-            c = screen.hexOf(screen.grab())
+            c = screen.hexOf(screen.boost(screen.grab()))
         except Exception:
             onError and onError("No screen")
             return
