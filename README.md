@@ -6,6 +6,8 @@ AOC's G-Menu is Windows-only. backglow drives the monitor's rear lighting direct
 
 > **The UI was made with AI assistance.**
 
+![backglow](screenshot.png)
+
 ## Features
 
 - Every Light FX effect the monitor offers (Static, Breathing, Spread Fill, Rainbow, Wave and the rest)
